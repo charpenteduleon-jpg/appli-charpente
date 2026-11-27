@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- Même numéro que VERSION dans app.js : si l'iPhone mélange deux versions, l'appli se recharge. -->
-  <meta name="version-appli" content="1.24.1">
+  <meta name="version-appli" content="1.25.0">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Seul le code de l'appli peut s'exécuter, et il ne parle qu'au serveur Google et à la météo. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://data.geopf.fr https://geo.api.gouv.fr; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -267,6 +267,7 @@
       <li><button data-ouvre="chantier"><span>🏗️</span>Photo de chantier<i>›</i></button></li>
       <li><button data-ouvre="import"><span>🖼️</span>Importer de la galerie<i>›</i></button></li>
       <li><button data-ouvre="calculs"><span>📐</span>Calculs de charpente<i>›</i></button></li>
+      <li><button data-ouvre="laser"><span>🔴</span>Laser Leica D5<i>›</i></button></li>
     </ul>
     <ul class="menu">
       <li><button data-ouvre="reglages"><span>⚙️</span>Réglages et autorisations<i>›</i></button></li>
@@ -796,6 +797,45 @@
         <div class="champ"><label for="calc-long">Long. faîtage (m)</label><input id="calc-long" type="text" inputmode="decimal" placeholder="ex. 12"></div>
       </div>
       <ul id="calc-resultats" class="resultats"></ul>
+    </section>
+  </section>
+
+  <section id="ecran-laser" class="ecran cache" data-onglet="plus">
+    <button class="retour" data-retour>‹ Retour</button>
+    <header class="titre-page compact"><h1>Laser Leica D5</h1><p class="discret">Les mesures du laser s'écrivent toutes seules dans les champs de l'appli.</p></header>
+
+    <section class="carte">
+      <h2>Tester la liaison</h2>
+      <p class="discret petit-texte">Touche la case, puis mesure avec le laser (ON/DIST deux fois).</p>
+<div id="laser-zone" class="laser-zone eteint">
+      <p class="laser-voyant-ligne"><span id="laser-voyant" class="laser-voyant"><i></i><span>Laser : touche la case</span></span></p>
+      <input id="laser-test" class="laser-test" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0,00" aria-label="Test du laser">
+      <p id="laser-resultat" class="laser-resultat" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>Où ça marche</h2>
+      <ul class="resultats">
+        <li><strong>Relevé de mesures</strong> : touche la cote A, mesure, l'appli passe toute seule à B, puis C…</li>
+        <li><strong>J'ai mes mesures</strong> : même chose, champ après champ.</li>
+        <li><strong>Calculs</strong> et tous les champs en mètres de l'appli.</li>
+      </ul>
+    </section>
+
+    <section class="carte">
+      <h2>Réglages du laser (une seule fois)</h2>
+      <p class="discret petit-texte">Sur le D5 : MENU deux fois → touche du bas → = (Bluetooth avec engrenage). Valider chaque écran avec la touche du haut à droite.</p>
+      <ul class="resultats">
+        <li>1/6 Mode clavier : <strong>MARCHE</strong></li>
+        <li>2/6 Navigation BT : <strong>ARRÊT</strong></li>
+        <li>3/6 Séparateur décimal : <strong>VIRGULE</strong></li>
+        <li>4/6 Transfert d'unités : <strong>ARRÊT</strong></li>
+        <li>5/6 Arrêt après valeur : <strong>ENTRÉE</strong></li>
+        <li>6/6 Envoi auto : <strong>MARCHE</strong></li>
+      </ul>
+      <p class="discret petit-texte">🟢 Vert et lumineux = laser relié. 🔴 Rouge et grisé = le clavier de l'iPhone s'est ouvert, donc le laser n'est pas relié (sauf si tu l'as fait apparaître exprès avec un appui long sur + ou −). ⚪ Gris = touche la case pour vérifier.</p>
+      <p class="discret petit-texte">iPhone : Réglages → Bluetooth → « DISTO D5 » doit être sur Oui. Fermer l'appli DISTO Plan pendant qu'on mesure dans l'appli. Clavier de l'iPhone caché : appui 1 s sur + ou − du laser.</p>
     </section>
   </section>
 

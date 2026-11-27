@@ -1,7 +1,7 @@
 // Appli Charpente du Léon – logique de l'application
 'use strict';
 
-const VERSION = '1.24.1';
+const VERSION = '1.25.0';
 const TAILLE_MAX_PX = 2000;        // côté le plus long d'une page après compression
 const QUALITE_JPEG = 0.72;
 const TAILLE_MAX_PDF = 15 * 1024 * 1024;
@@ -2095,8 +2095,16 @@ const fmtM = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
 const fmtNb = (n, d = 0) => n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // « 4,35 » → 4.35 m ; « 435 cm » → 4.35 ; « 4350 mm » → 4.35. Vide → 0. Illisible → null.
+// 1.25 : le Leica DISTO D5 en mode clavier Bluetooth tape comme un clavier QWERTY. Sur un iPhone réglé en AZERTY,
+// « 2,280 » arrive en « é;é_à ». Dans les champs de mesure, ces caractères sont retraduits en chiffres.
+const LASER_AZERTY = { '&': '1', 'é': '2', '"': '3', "'": '4', '(': '5', '-': '6', '§': '6', 'è': '7', '_': '8', '!': '8', 'ç': '9', 'à': '0', ';': ',', ':': '.' };
+// Le laser tape un caractère à la fois : on retraduit chaque caractère (un « - » en tête reste un signe moins).
+function corrigerSaisieLaser(texte) {
+  return String(texte || '').replace(/[&é"'(§è_!çà;:]|(?<!^)-/g, (c) => LASER_AZERTY[c]);
+}
+
 function lireMesure(texte) {
-  const t = String(texte || '').trim().toLowerCase()
+  const t = corrigerSaisieLaser(String(texte || '')).trim().toLowerCase()
     .replace(/millim[eè]tres?/g, 'mm').replace(/centim[eè]tres?/g, 'cm').replace(/m[eè]tres?/g, 'm')
     .replace(/virgule/g, ',').replace(/\s/g, '').replace(',', '.');
   if (!t) return 0;
@@ -6186,6 +6194,64 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!dejaRecharge) { location.reload(); return; }
   }
   $('#version').textContent = `Charpente du Léon · version ${VERSION}`;
+
+  // 1.25 : laser Leica DISTO D5 (mode clavier Bluetooth). Dans tous les champs de mesure de l'appli :
+  // la saisie AZERTY déformée est retraduite en chiffres, et Entrée passe au champ de mesure suivant.
+  document.addEventListener('input', (ev) => {
+    const c = ev.target;
+    if (!(c instanceof HTMLInputElement) || c.inputMode !== 'decimal') return;
+    const corrige = corrigerSaisieLaser(c.value);
+    if (corrige !== c.value) c.value = corrige;
+  }, true);
+  document.addEventListener('keydown', (ev) => {
+    const c = ev.target;
+    if (ev.key !== 'Enter' || !(c instanceof HTMLInputElement) || c.inputMode !== 'decimal' || c.onkeydown) return;
+    const ecran = c.closest('.ecran') || document;
+    const champs = [...ecran.querySelectorAll('input[inputmode="decimal"]')].filter((x) => x.offsetParent !== null && !x.disabled);
+    const suivant = champs[champs.indexOf(c) + 1];
+    ev.preventDefault();
+    c.dispatchEvent(new Event('change', { bubbles: true }));
+    if (suivant) suivant.focus(); else c.blur();
+  }, true);
+  const testLaser = $('#laser-test');
+  if (testLaser) {
+    // Voyant : une page ne peut pas lire l'état Bluetooth. Deux signes fiables à la place :
+    // clavier de l'iPhone qui ne s'ouvre pas (clavier matériel détecté) et chiffres tapés en rafale par le laser.
+    const voyant = (etat, texte) => {
+      const v = $('#laser-voyant'); v.className = `laser-voyant ${etat}`; v.lastElementChild.textContent = texte;
+      // Zone grisée tant que le laser n'est pas relié, lumineuse quand il l'est.
+      const z = $('#laser-zone'); z.classList.toggle('allume', etat === 'ok'); z.classList.toggle('eteint', etat !== 'ok');
+    };
+    let rafale = [];
+    testLaser.onfocus = () => {
+      const vv = window.visualViewport;
+      const h0 = vv ? vv.height : window.innerHeight;
+      setTimeout(() => {
+        const h1 = vv ? vv.height : window.innerHeight;
+        if (h0 - h1 > 120) voyant('ko', 'Laser non détecté');
+        else if (!$('#laser-voyant').classList.contains('ok')) voyant('ok', 'Laser connecté');
+      }, 700);
+    };
+    testLaser.onkeydown = (ev) => {
+      const t = performance.now();
+      rafale = [...rafale, t].filter((x) => t - x < 400);
+      if (ev.key !== 'Enter' && ev.key !== 'Tab') return;
+      if (rafale.length >= 4) voyant('ok', `Laser connecté · ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`);
+      ev.preventDefault();
+      const brut = testLaser.value;
+      const v = lireMesure(brut);
+      testLaser.value = '';
+      const sortie = $('#laser-resultat');
+      if (!brut.trim()) return;
+      if (v && v > 0) {
+        sortie.textContent = `✓ Reçu : ${v.toFixed(2).replace('.', ',')} m — le laser est bien relié.`;
+        sortie.className = 'laser-resultat ok';
+      } else {
+        sortie.textContent = `Reçu « ${brut} » : pas compris. Vérifie les réglages ci-dessous.`;
+        sortie.className = 'laser-resultat ko';
+      }
+    };
+  }
 
   // Navigation
   for (const b of $$('[data-onglet-vers]')) b.onclick = () => ouvrirOnglet(b.dataset.ongletVers);

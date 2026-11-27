@@ -1144,3 +1144,19 @@ body.clavier #ecran-releve .pied-fixe { display: none; }
   .devis-fil { max-height: calc(100vh - 460px); min-height: 160px; }
   #ecran-devis .pied-fixe { padding-left: max(16px, calc(50% - 734px)); padding-right: max(16px, calc(50% - 734px)); }
 }
+
+/* 1.25 : écran Laser Leica D5 */
+.laser-test { width: 100%; font-size: 34px; font-weight: 700; text-align: center; padding: 14px; border-radius: 12px; margin-top: 8px; }
+.laser-resultat { min-height: 1.5em; margin: 10px 0 0; font-weight: 600; text-align: center; }
+.laser-resultat.ok { color: #1D9E75; }
+.laser-resultat.ko { color: #C0392B; }
+.laser-voyant-ligne { margin: 8px 0 0; }
+.laser-voyant { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 20px; border: 1px solid currentColor; opacity: .9; }
+.laser-voyant i { width: 10px; height: 10px; border-radius: 50%; background: #9aa3b5; display: inline-block; }
+.laser-voyant.ok { color: #1D9E75; } .laser-voyant.ok i { background: #2ecc71; box-shadow: 0 0 0 3px rgba(46,204,113,.3); }
+.laser-voyant.ko { color: #C0392B; } .laser-voyant.ko i { background: #E74C3C; box-shadow: 0 0 0 3px rgba(231,76,60,.3); }
+.laser-zone { transition: filter .4s, opacity .4s, box-shadow .4s; border-radius: 14px; padding: 8px; margin: 0 -8px; }
+.laser-zone.eteint { filter: grayscale(1); opacity: .55; }
+.laser-zone.allume { box-shadow: 0 0 0 2px #2ecc71, 0 0 22px rgba(46,204,113,.55); }
+.laser-zone.allume .laser-test { border-color: #2ecc71; }
+@media (prefers-reduced-motion: reduce) { .laser-zone { transition: none; } }
