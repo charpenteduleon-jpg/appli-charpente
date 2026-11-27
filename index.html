@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- Même numéro que VERSION dans app.js : si l'iPhone mélange deux versions, l'appli se recharge. -->
-  <meta name="version-appli" content="1.25.0">
+  <meta name="version-appli" content="1.26.0">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Seul le code de l'appli peut s'exécuter, et il ne parle qu'au serveur Google et à la météo. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com https://data.geopf.fr https://geo.api.gouv.fr; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -843,6 +843,27 @@
   <section id="ecran-reglages" class="ecran cache" data-onglet="plus">
     <button class="retour" data-retour>‹ Retour</button>
     <header class="titre-page compact"><h1>Réglages</h1></header>
+
+    <h3 class="titre-section">Mon entreprise</h3>
+    <div class="carte">
+      <p class="discret petit-texte">Ces infos s'affichent dans l'appli et sur les documents (accueil, tampon des photos, récap des heures, en-têtes).</p>
+      <div class="deux-champs">
+        <div class="champ"><label for="profil-prenom">Prénom (accueil)</label><input id="profil-prenom" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="profil-entreprise">Nom de l'entreprise</label><input id="profil-entreprise" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="profil-forme">Forme (SARL, EURL…)</label><input id="profil-forme" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="profil-ville">Ville de l'atelier</label><input id="profil-ville" type="text" autocomplete="off"></div>
+        <div class="champ"><label for="profil-lat">Latitude atelier (météo)</label><input id="profil-lat" type="text" inputmode="text" autocomplete="off"></div>
+        <div class="champ"><label for="profil-lon">Longitude atelier (météo)</label><input id="profil-lon" type="text" inputmode="text" autocomplete="off"></div>
+      </div>
+      <div class="profil-logo">
+        <img id="profil-logo-apercu" alt="Logo actuel" src="logo.svg" width="120">
+        <div>
+          <label class="btn secondaire" for="profil-logo">Changer le logo</label>
+          <input id="profil-logo" type="file" accept="image/*" hidden>
+          <button id="profil-logo-defaut" class="lien">Remettre le logo d'origine</button>
+        </div>
+      </div>
+    </div>
 
     <h3 class="titre-section">Sécurité</h3>
     <div class="carte">

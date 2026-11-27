@@ -1,7 +1,7 @@
 // Appli Charpente du Léon – logique de l'application
 'use strict';
 
-const VERSION = '1.25.0';
+const VERSION = '1.26.0';
 const TAILLE_MAX_PX = 2000;        // côté le plus long d'une page après compression
 const QUALITE_JPEG = 0.72;
 const TAILLE_MAX_PDF = 15 * 1024 * 1024;
@@ -9,7 +9,8 @@ const NB_DERNIERS = 6;
 const RAYON_CHANTIER_M = 400;      // même valeur que sur le serveur Google
 const SEUIL_RAFALES = 50;          // km/h : au-delà, levage déconseillé
 const DELAI_SERVEUR_MS = 45000;
-const ATELIER = { lat: 48.6644, lon: -4.1006, nom: 'Cléder (atelier)' };
+// L'atelier vient du profil de l'entreprise (1.26).
+const ATELIER = { get lat() { return Number(profil().lat); }, get lon() { return Number(profil().lon); }, get nom() { return `${profil().ville} (atelier)`; } };
 // Mêmes étapes que dans ProGBat (le serveur les recopie de ProGBat). « Archivé » : caché partout.
 const STATUTS = ['Devis en attente', 'Devis accepté', 'En cours', 'Finalisé'];
 const ANCIENS_STATUTS = { 'À venir': 'Devis accepté', 'Terminé': 'Finalisé' };
@@ -26,6 +27,45 @@ function lire(cle, defaut = null) {
 }
 function ecrire(cle, valeur) {
   try { localStorage.setItem(cle, valeur); } catch { /* stockage plein ou indisponible */ }
+}
+
+// ===================== Profil de l'entreprise (1.26) =====================
+// Prénom, entreprise, ville et logo ne sont plus écrits en dur : ils se règlent dans Plus → Réglages → Mon entreprise.
+// Les valeurs par défaut sont celles de Charpente du Léon, donc rien ne change tant qu'on n'y touche pas.
+// Prépare une future version « vierge » de l'appli pour d'autres artisans.
+const PROFIL_DEFAUT = { prenom: 'Jean-Phi', entreprise: 'Charpente du Léon', forme: 'SARL', ville: 'Cléder', lat: 48.6644, lon: -4.1006, logo: '' };
+function profil() {
+  let p = {};
+  try { p = JSON.parse(lire('profil-entreprise', '{}')) || {}; } catch { p = {}; }
+  const r = { ...PROFIL_DEFAUT };
+  for (const [cle, v] of Object.entries(p)) if (v !== '' && v !== null && v !== undefined) r[cle] = v;
+  return r;
+}
+function enregistrerProfil(modifs) {
+  let p = {};
+  try { p = JSON.parse(lire('profil-entreprise', '{}')) || {}; } catch { p = {}; }
+  ecrire('profil-entreprise', JSON.stringify({ ...p, ...modifs }));
+  appliquerProfil();
+}
+// Nom à afficher en tête de documents : « CHARPENTE du Léon » pour le défaut, sinon le nom tel que saisi.
+function entrepriseEnTete() {
+  const e = profil().entreprise;
+  return e === PROFIL_DEFAUT.entreprise ? 'CHARPENTE du Léon' : e;
+}
+function appliquerProfil() {
+  const p = profil();
+  document.title = p.entreprise;
+  for (const img of document.querySelectorAll('img[src^="logo"], img.logo-perso, img.hero-logo')) {
+    img.alt = p.entreprise;
+    const pic = img.closest('picture');
+    if (p.logo) {
+      if (pic) for (const s of pic.querySelectorAll('source')) s.remove();
+      img.classList.add('logo-perso');
+      img.src = p.logo;
+    }
+  }
+  const v = document.getElementById('version');
+  if (v && typeof VERSION !== 'undefined') v.textContent = `${p.entreprise} · version ${VERSION}`;
 }
 
 let coffre = {};
@@ -248,7 +288,7 @@ async function signer(donnees) {
 const surIos = () => /iPhone|iPad/.test(navigator.userAgent);
 // Sur l'iPhone, Safari et l'appli de l'écran d'accueil ont chacun leur stockage, donc leur propre clé :
 // le nom les distingue dans la liste des appareils autorisés.
-const nomAppareil = () => `${/iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Ordinateur'} de Jean-Phi · ${estInstallee() ? 'appli' : 'navigateur'}`;
+const nomAppareil = () => `${/iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : 'Ordinateur'} de ${profil().prenom} · ${estInstallee() ? 'appli' : 'navigateur'}`;
 
 // La clé est tirée au hasard sur le téléphone et envoyée une seule fois au serveur, avec le code d'appairage.
 async function appairer(code, nom = nomAppareil()) {
@@ -292,8 +332,8 @@ async function activerFaceId() {
   if (!(await faceIdDisponible())) { toast(`${nomVerrou()} n'est pas disponible sur cet appareil.`, 'erreur'); return; }
   try {
     const cred = await navigator.credentials.create({ publicKey: {
-      rp: { name: 'Charpente du Léon', id: location.hostname },
-      user: { id: aleatoire(16), name: 'Jean-Phi', displayName: 'Jean-Phi' },
+      rp: { name: profil().entreprise, id: location.hostname },
+      user: { id: aleatoire(16), name: profil().prenom, displayName: profil().prenom },
       challenge: aleatoire(32),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
@@ -590,7 +630,7 @@ function rafraichirAccueil() {
   const maintenant = new Date();
   $('#accueil-date').textContent = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const h = maintenant.getHours();
-  $('#accueil-bonjour').textContent = h < 18 ? 'Bonjour Jean-Phi' : 'Bonsoir Jean-Phi';
+  $('#accueil-bonjour').textContent = `${h < 18 ? 'Bonjour' : 'Bonsoir'} ${profil().prenom}`;
   $('#bandeau-installer').classList.toggle('cache', estInstallee() || lire('bandeau-installer-ferme') === '1');
   majBoutonRdv();
   majBoutonReleve();
@@ -1125,7 +1165,7 @@ async function envoyerDocument() {
   };
   if (doc.action === 'chantier' && $('#tampon').checked) {
     const quand = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    for (const p of doc.pages) if (p.type === 'image') p.data = await tamponner(p.data, `${chantierSaisi} · ${quand} · Charpente du Léon`);
+    for (const p of doc.pages) if (p.type === 'image') p.data = await tamponner(p.data, `${chantierSaisi} · ${quand} · ${profil().entreprise}`);
   }
   const envois = doc.pages.map((p, i) => ({
     ...commun, page: i + 1,
@@ -3980,7 +4020,7 @@ function bandeauFeuille(ctx, W, titre) {
   ctx.font = '800 50px -apple-system, "Segoe UI", sans-serif';
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
-  ctx.fillText('CHARPENTE du Léon', 60, 78);
+  ctx.fillText(entrepriseEnTete(), 60, 78);
   ctx.fillStyle = '#e9d9c6';
   ctx.font = '500 32px -apple-system, "Segoe UI", sans-serif';
   ctx.fillText(titre, 60, 124);
@@ -4788,7 +4828,7 @@ function texteRdv() {
     `Travaux : ${V.travaux.join(', ') || '—'}`,
     `Budget du client : ${V.budget || '—'} · Délai souhaité : ${V.delai || '—'}`,
     '',
-    V.dicteeBrute ? 'Ce que veut le client (remis au propre point par point, validé par Jean-Phi) :' : 'Ce que veut le client (dictée de Jean-Phi, telle quelle) :',
+    V.dicteeBrute ? `Ce que veut le client (remis au propre point par point, validé par ${profil().prenom}) :` : `Ce que veut le client (dictée de ${profil().prenom}, telle quelle) :`,
     V.dictee || '—',
     V.dicteeBrute ? `\nSa dictée d'origine : ${V.dicteeBrute}` : null,
     '',
@@ -5242,7 +5282,7 @@ function texteDevis() {
   l.push('', ...(D.mentions || []).map((m) => `Mention : ${m}`), '', `Total HT : ${eurosDevis(t.ht)}`);
   if (D.tva) l.push(`TVA ${D.tva} % : ${eurosDevis(t.tva)}`, `Total TTC : ${eurosDevis(t.ttc)}`);
   if (t.options) l.push(`Options (non comptées) : ${eurosDevis(t.options)} HT`);
-  l.push('', 'Conversation avec Claude :', ...D.messages.map((m) => `${m.qui === 'claude' ? 'Claude' : 'Jean-Phi'} : ${m.texte}`));
+  l.push('', 'Conversation avec Claude :', ...D.messages.map((m) => `${m.qui === 'claude' ? 'Claude' : profil().prenom} : ${m.texte}`));
   return l.join('\n');
 }
 
@@ -5507,7 +5547,7 @@ function majJournee(celebrer = false) {
   // Journée bouclée : une seule fête par jour.
   if (score === 3 && celebrer && lire('journee-fetee') !== jourIso(new Date())) {
     ecrire('journee-fetee', jourIso(new Date()));
-    setTimeout(() => { feter(); toast('Journée bouclée 💪 Bravo Jean-Phi !', 'ok'); }, 400);
+    setTimeout(() => { feter(); toast(`Journée bouclée 💪 Bravo ${profil().prenom} !`, 'ok'); }, 400);
   }
 }
 
@@ -5782,7 +5822,7 @@ async function dessinerRecap() {
 async function copierRecap() {
   const r = pointage.recap;
   if (!r) return;
-  const lignes = [`Heures de ${nomDuMois(r.mois)} – SARL Charpente du Léon`, ''];
+  const lignes = [`Heures de ${nomDuMois(r.mois)} – ${[profil().forme, profil().entreprise].filter(Boolean).join(' ')}`, ''];
   for (const n of r.noms) {
     const siennes = r.heures.filter((h) => h.compagnon === n).sort((a, b) => (a.date < b.date ? -1 : 1));
     const parJour = {};
@@ -5957,9 +5997,50 @@ function calculerRampant() {
 // ===================== Réglages et autorisations =====================
 function ouvrirReglages() {
   $('#reglage-url').value = reglages.url;
+  const p = profil();
+  for (const cle of ['prenom', 'entreprise', 'forme', 'ville', 'lat', 'lon']) $(`#profil-${cle}`).value = String(p[cle]).replace('.', cle === 'lat' || cle === 'lon' ? '.' : '.');
+  $('#profil-logo-apercu').src = p.logo || 'logo.svg';
   afficher('reglages');
   dessinerSecurite();
   dessinerAutorisations();
+}
+
+function brancherProfil() {
+  for (const cle of ['prenom', 'entreprise', 'forme', 'ville']) {
+    $(`#profil-${cle}`).onchange = () => enregistrerProfil({ [cle]: $(`#profil-${cle}`).value.trim() });
+  }
+  for (const cle of ['lat', 'lon']) {
+    $(`#profil-${cle}`).onchange = () => {
+      const n = Number($(`#profil-${cle}`).value.replace(',', '.'));
+      enregistrerProfil({ [cle]: Number.isFinite(n) && $(`#profil-${cle}`).value.trim() ? n : '' });
+    };
+  }
+  $('#profil-logo').onchange = () => {
+    const f = $('#profil-logo').files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        // Logo réduit à 600 px de large pour rester léger dans le stockage du téléphone.
+        const k = Math.min(1, 600 / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/png');
+        enregistrerProfil({ logo: url });
+        $('#profil-logo-apercu').src = url;
+        toast('Logo enregistré', 'ok');
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  $('#profil-logo-defaut').onclick = () => {
+    enregistrerProfil({ logo: '' });
+    toast('Logo d\'origine remis : il réapparaît au prochain lancement', 'ok');
+    $('#profil-logo-apercu').src = 'logo.svg';
+  };
 }
 
 function enregistrerReglages() {
@@ -6193,7 +6274,10 @@ document.addEventListener('DOMContentLoaded', () => {
     try { dejaRecharge = sessionStorage.getItem('recharge-version') === VERSION; sessionStorage.setItem('recharge-version', VERSION); } catch { /* rien */ }
     if (!dejaRecharge) { location.reload(); return; }
   }
-  $('#version').textContent = `Charpente du Léon · version ${VERSION}`;
+  $('#version').textContent = `${profil().entreprise} · version ${VERSION}`;
+  appliquerProfil();
+
+  brancherProfil();
 
   // 1.25 : laser Leica DISTO D5 (mode clavier Bluetooth). Dans tous les champs de mesure de l'appli :
   // la saisie AZERTY déformée est retraduite en chiffres, et Entrée passe au champ de mesure suivant.

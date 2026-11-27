@@ -1160,3 +1160,7 @@ body.clavier #ecran-releve .pied-fixe { display: none; }
 .laser-zone.allume { box-shadow: 0 0 0 2px #2ecc71, 0 0 22px rgba(46,204,113,.55); }
 .laser-zone.allume .laser-test { border-color: #2ecc71; }
 @media (prefers-reduced-motion: reduce) { .laser-zone { transition: none; } }
+
+/* 1.26 : profil de l'entreprise */
+.profil-logo { display: flex; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.profil-logo img { max-width: 120px; max-height: 80px; object-fit: contain; background: #fff; border-radius: 8px; padding: 6px; }
